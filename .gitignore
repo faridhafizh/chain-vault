@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+secure_passwords.db
+.master_hash.json
+collected_passwords.json
+exported_*.json

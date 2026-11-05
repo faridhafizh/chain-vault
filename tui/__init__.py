@@ -1,0 +1,1 @@
+"""ChainVault Textual TUI."""

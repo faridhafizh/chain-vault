@@ -1,0 +1,178 @@
+/* ChainVault — clean minimal dark */
+
+Screen {
+    background: #101418;
+    color: #d7dde6;
+}
+
+Header {
+    background: #161c22;
+    color: #ffffff;
+    height: 1;
+}
+
+Footer {
+    background: #161c22;
+    color: #7e8a99;
+}
+
+/* Tabs */
+TabbedContent {
+    height: 1fr;
+}
+
+Tabs {
+    background: #141a21;
+    height: 3;
+    border-bottom: solid #2b3a4a;
+}
+
+Tabs > TabButton {
+    color: #9aa7b8;
+    background: #141a21;
+}
+
+Tabs > TabButton:hover {
+    color: #ffffff;
+}
+
+Tabs > TabButton.-active {
+    color: #ffffff;
+    text-style: bold;
+    background: #1c252f;
+    border-top: solid #2dd4bf;
+}
+
+Tabs > TabButton.-active:hover {
+    color: #ffffff;
+    background: #1c252f;
+}
+
+TabPane {
+    background: #101418;
+}
+
+/* Generic panels */
+.Panel {
+    border: solid #2b3a4a;
+    background: #141a21;
+    margin: 1 2;
+    padding: 1;
+}
+
+.Title {
+    color: #ffffff;
+    text-style: bold;
+}
+
+.Accent { color: #2dd4bf; }
+.Muted { color: #7e8a99; }
+.Success { color: #34d399; }
+.Warning { color: #fbbf24; }
+.Error { color: #f87171; }
+
+/* Inputs */
+Input {
+    background: #161c22;
+    border: solid #2b3a4a;
+    color: #ffffff;
+    margin: 0 0 1 0;
+}
+
+Input:focus {
+    border: solid #2dd4bf;
+}
+
+Label {
+    margin: 0 0 0 0;
+    color: #d7dde6;
+}
+
+Button {
+    margin: 1 1 0 0;
+    min-width: 16;
+    background: #1c252f;
+    color: #ffffff;
+    border: none;
+}
+
+Button:hover {
+    background: #243140;
+}
+
+Button.primary {
+    background: #0d9488;
+    color: #ffffff;
+    text-style: bold;
+}
+
+Button.primary:hover {
+    background: #0f766e;
+}
+
+Button.danger {
+    background: #7f1d1d;
+    color: #fecaca;
+}
+
+Button.danger:hover {
+    background: #991b1b;
+}
+
+/* DataTable */
+DataTable {
+    background: #141a21;
+    color: #d7dde6;
+    height: 1fr;
+}
+
+DataTable > DataTableCursor {
+    color: #ffffff;
+    background: #1c252f;
+}
+
+/* Modal */
+ModalScreen {
+    background: rgba(16, 20, 24, 0.85);
+}
+
+ModalScreen > .Dialog {
+    width: 60;
+    height: auto;
+    max-height: 80%;
+    border: solid #2b3a4a;
+    background: #141a21;
+    padding: 1 2;
+}
+
+ModalScreen > .DialogWide {
+    width: 80;
+    height: auto;
+    max-height: 85%;
+    border: solid #2b3a4a;
+    background: #141a21;
+    padding: 1 2;
+}
+
+/* Toast */
+Toast {
+    background: #0d9488;
+    color: #ffffff;
+}
+
+/* Login */
+.CenterWrap {
+    align: center middle;
+}
+
+.LoginBox {
+    width: 50;
+    border: solid #2b3a4a;
+    background: #141a21;
+    padding: 1 2;
+}
+
+.SubTitle {
+    color: #2dd4bf;
+    text-style: bold;
+}
