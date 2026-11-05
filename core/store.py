@@ -185,18 +185,68 @@ def load_blockchain(decryption_key: bytes) -> Blockchain:
     return loaded
 
 
+# ── Replay ───────────────────────────────────────────────────
+def _replay_current(blockchain: Blockchain) -> dict[str, tuple[dict, Block]]:
+    """Replay operation blocks in order, returning the live entries.
+
+    Block ``data`` JSON may carry an ``op`` field:
+
+    - ``{"op": "add", "service": ..., "username": ..., "password": ..., "url": ...}``
+    - ``{"op": "update", "old_service": ..., "service": ..., ...}``
+    - ``{"op": "delete", "service": ...}``
+
+    Legacy blocks without ``op`` are treated as ``"add"`` so vaults created
+    before the append-only change remain readable.
+
+    Returns ``{service: (entry_dict, block)}`` where *block* is the latest
+    operation block that produced the current entry.
+    """
+    current: dict[str, tuple[dict, Block]] = {}
+    for block in blockchain.chain:
+        try:
+            entry = json.loads(block.data)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if not isinstance(entry, dict):
+            continue
+        op = entry.get("op", "add")
+        if op == "add":
+            service = entry.get("service")
+            if service:
+                current[service] = (entry, block)
+        elif op == "update":
+            old_service = entry.get("old_service")
+            service = entry.get("service")
+            if old_service:
+                current.pop(old_service, None)
+            if service:
+                current[service] = (entry, block)
+        elif op == "delete":
+            service = entry.get("service")
+            if service:
+                current.pop(service, None)
+        else:
+            # Unknown op: treat like a plain add if it looks like an entry.
+            service = entry.get("service")
+            if service:
+                current[service] = (entry, block)
+    return current
+
+
 # ── Sync passwords table from chain ──────────────────────────
 def sync_passwords_table(encryption_key: bytes, blockchain: Blockchain):
-    """Rebuild passwords table from chain (source of truth)."""
+    """Rebuild passwords table from chain (source of truth).
+
+    Replays add/update/delete operation blocks in order; only live
+    (not deleted, latest-version) entries are written to the table.
+    The row timestamp/hash come from the latest block for that service.
+    """
+    current = _replay_current(blockchain)
     with sqlite3.connect(STORAGE_FILE) as conn:
         cur = conn.cursor()
         cur.execute("DELETE FROM passwords")
-        for block in blockchain.chain:
-            try:
-                entry = json.loads(block.data)
-            except json.JSONDecodeError:
-                continue
-            service, username, plain = entry.get("service"), entry.get("username"), entry.get("password")
+        for service, (entry, block) in current.items():
+            username, plain = entry.get("username"), entry.get("password")
             if not all([service, username, plain is not None]):
                 continue
             url = entry.get("url", "")
@@ -239,33 +289,30 @@ def list_passwords(decryption_key: bytes) -> list[dict]:
 
 
 # ── Mutations (chain-first, DB mirrored) ─────────────────────
+# Append-only: every mutation appends one operation block and re-syncs the
+# passwords table by replaying the chain. History is never rewritten, so
+# the ledger stays tamper-evident across edits and deletes.
 def add_password(encryption_key: bytes, blockchain: Blockchain, service: str, username: str, password: str, url: str) -> tuple[bool, str]:
     service, username, password = service.strip(), username.strip(), password
     if not service or not username or not password:
         return False, "Service, username and password are required."
-    # Check duplicate first
+    # Duplicate check against the live replayed state (chain is truth).
+    if service in _replay_current(blockchain):
+        return False, f"Service '{service}' already exists."
+    # Fall back to the table check for safety (covers any stale-table case).
     try:
         with sqlite3.connect(STORAGE_FILE) as conn:
             dup = conn.execute("SELECT id FROM passwords WHERE service = ?", (service,)).fetchone()
-        if dup:
+        if dup and service in _replay_current(blockchain):
             return False, f"Service '{service}' already exists."
     except sqlite3.Error as e:
         return False, f"DB error: {e}"
 
-    entry_json = json.dumps({"service": service, "username": username, "password": password, "url": url})
+    entry_json = json.dumps({"op": "add", "service": service, "username": username, "password": password, "url": url})
     blockchain.add_block(entry_json)
-    block = blockchain.chain[-1]
     try:
-        encrypted = encrypt_data(encryption_key, password)
-        health = calculate_password_health(password, block.timestamp)
-        with sqlite3.connect(STORAGE_FILE) as conn:
-            conn.execute(
-                """INSERT INTO passwords (service, username, encrypted_password, url, timestamp, hash, health_status)
-                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (service, username, encrypted, url, block.timestamp, block.hash, health),
-            )
-            conn.commit()
         save_blockchain(encryption_key, blockchain)
+        sync_passwords_table(encryption_key, blockchain)
         return True, f"Added '{service}'."
     except sqlite3.IntegrityError:
         blockchain.chain.pop()
@@ -276,56 +323,51 @@ def add_password(encryption_key: bytes, blockchain: Blockchain, service: str, us
 
 
 def update_password(encryption_key: bytes, blockchain: Blockchain, old_service: str, service: str, username: str, password: str, url: str) -> tuple[bool, str]:
-    """Edit entry: rebuild chain with updated entry (keeps order)."""
-    if not service.strip() or not username.strip() or not password:
+    """Edit entry: append an ``update`` operation block (history preserved)."""
+    service = service.strip()
+    username = username.strip()
+    if not service or not username or not password:
         return False, "Service, username and password are required."
-    # Rebuild chain replacing matching block
-    new_chain = Blockchain()
-    replaced = False
-    for block in blockchain.chain:
-        try:
-            entry = json.loads(block.data)
-        except json.JSONDecodeError:
-            continue
-        if entry.get("service") == old_service:
-            entry = {"service": service.strip(), "username": username.strip(), "password": password, "url": url}
-            replaced = True
-        new_chain.add_block(json.dumps(entry))
-    if not replaced:
+    current = _replay_current(blockchain)
+    if old_service not in current:
         return False, f"Entry '{old_service}' not found in chain."
-    # Check duplicate service (other than old)
-    services = []
-    for b in new_chain.chain:
-        try:
-            services.append(json.loads(b.data).get("service"))
-        except Exception:
-            pass
-    if len(services) != len(set(services)):
+    # Reject renaming onto a different existing service.
+    if service != old_service and service in current:
         return False, f"Service '{service}' already exists."
-    blockchain.chain = new_chain.chain
-    save_blockchain(encryption_key, blockchain)
-    sync_passwords_table(encryption_key, blockchain)
-    return True, f"Updated '{old_service}'."
+
+    entry_json = json.dumps(
+        {
+            "op": "update",
+            "old_service": old_service,
+            "service": service,
+            "username": username,
+            "password": password,
+            "url": url,
+        }
+    )
+    blockchain.add_block(entry_json)
+    try:
+        save_blockchain(encryption_key, blockchain)
+        sync_passwords_table(encryption_key, blockchain)
+        return True, f"Updated '{old_service}'."
+    except sqlite3.IntegrityError:
+        blockchain.chain.pop()
+        return False, f"Service '{service}' already exists."
+    except Exception as e:
+        blockchain.chain.pop()
+        return False, f"Failed: {e}"
 
 
 def delete_password(encryption_key: bytes, blockchain: Blockchain, service_to_delete: str) -> tuple[bool, str]:
-    remaining = []
-    found = False
-    for block in blockchain.chain:
-        try:
-            entry = json.loads(block.data)
-        except json.JSONDecodeError:
-            continue
-        if entry.get("service") == service_to_delete:
-            found = True
-            continue
-        remaining.append(entry)
-    if not found:
+    """Delete entry: append a ``delete`` operation block (history preserved)."""
+    if service_to_delete not in _replay_current(blockchain):
         return False, f"Entry '{service_to_delete}' not found."
-    new_chain = Blockchain()
-    for e in remaining:
-        new_chain.add_block(json.dumps(e))
-    blockchain.chain = new_chain.chain
-    save_blockchain(encryption_key, blockchain)
-    sync_passwords_table(encryption_key, blockchain)
-    return True, f"Deleted '{service_to_delete}'."
+    entry_json = json.dumps({"op": "delete", "service": service_to_delete})
+    blockchain.add_block(entry_json)
+    try:
+        save_blockchain(encryption_key, blockchain)
+        sync_passwords_table(encryption_key, blockchain)
+        return True, f"Deleted '{service_to_delete}'."
+    except Exception as e:
+        blockchain.chain.pop()
+        return False, f"Failed: {e}"

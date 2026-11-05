@@ -2,12 +2,12 @@
 
 # 🔑 ChainVault
 
-**A local-first terminal password manager with a blockchain-inspired, tamper-evident ledger.**
+**A local-first password manager with a blockchain-inspired, tamper-evident ledger — now with both a terminal UI and a desktop GUI.**
 
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey)](#requirements)
-[![UI](https://img.shields.io/badge/TUI-Textual-8A2BE2)](https://textual.textualize.io/)
+[![UI](https://img.shields.io/badge/UI-TUI%20%7C%20GUI-8A2BE2)](#features)
 
 [Features](#features) · [Quick Start](#quick-start) · [Keyboard Shortcuts](#keyboard-shortcuts) · [Architecture](#architecture) · [Security](#security-model) · [Contributing](#contributing)
 
@@ -31,6 +31,7 @@ What sets it apart is its **blockchain-inspired ledger**. Every addition, edit, 
 |---|---|---|
 | 🔐 | **Strong encryption** | Credentials are encrypted with **AES-256-GCM**. The key is derived from your master password using **PBKDF2-HMAC-SHA256**. |
 | ⛓️ | **Tamper-evident ledger** | Each change is stored as a block in a hash-linked chain. Verify integrity at any time from the Chain tab. |
+| 🖥️ | **Desktop GUI** | A native [PySide6](https://doc.qt.io/qtforpython-6/) windowed app (`python gui_main.py`) with the same dark theme — vault, chain, and health views, plus a built-in password generator. |
 | 🖥️ | **Modern TUI** | A full-screen [Textual](https://textual.textualize.io/) interface with a clean dark theme and both mouse and keyboard support. |
 | ❤️ | **Password health** | Entries are rated Strong, Fair, or Weak based on complexity and age, with clear reasons (for example "short" or "old 200d"). |
 | 🔎 | **Live search** | Filter instantly by service, username, or URL. |
@@ -43,7 +44,7 @@ What sets it apart is its **blockchain-inspired ledger**. Every addition, edit, 
 - Python **3.9** or newer
 - `pip`
 
-Python dependencies are listed in [`requirements.txt`](requirements.txt): `cryptography`, `textual`, and `pyperclip`. The legacy CLI (`app.py`) additionally uses `colorama`.
+Python dependencies are listed in [`requirements.txt`](requirements.txt): `cryptography`, `textual`, `pyperclip`, and `PySide6` (GUI only). The legacy CLI (`app.py`) additionally uses `colorama`.
 
 ## Quick Start
 
@@ -61,7 +62,17 @@ pip install -r requirements.txt
 > source .venv/bin/activate    # Windows: .venv\Scripts\activate
 > ```
 
-### 2. Launch the TUI
+### 2. Launch the GUI (optional)
+
+```bash
+python gui_main.py
+```
+
+A native desktop window with three views — **Vault** (searchable list, add/edit/delete, reveal, copy), **Chain** (append-only ledger with integrity verification), and **Health** (security dashboard) — plus a built-in secure password generator in the add/edit dialog.
+
+> On Linux, if Qt fails to start after `pip install`, install the system libraries it needs, e.g. `sudo apt install libxkbcommon-x11-0 libegl1 libopengl0` (Debian/Ubuntu) or `sudo pacman -S xcb-util-wm xcb-util-keysyms libxkbcommon` (Arch).
+
+### 3. Launch the TUI
 
 ```bash
 python main.py
@@ -71,13 +82,13 @@ On first launch you will be asked to create a **master password** (minimum 8 cha
 
 > ⚠️ **Do not forget your master password.** It is the only way to decrypt your vault, and there is no recovery mechanism.
 
-### 3. Legacy CLI (optional)
+### 4. Legacy CLI (optional)
 
 ```bash
 python app.py
 ```
 
-The TUI and the legacy CLI share the same data files (`secure_passwords.db` and `.master_hash.json`), so no migration is needed when switching between them.
+The GUI, the TUI, and the legacy CLI share the same data files (`secure_passwords.db` and `.master_hash.json`), so no migration is needed when switching between them.
 
 ## Keyboard Shortcuts
 
@@ -119,14 +130,27 @@ The TUI and the legacy CLI share the same data files (`secure_passwords.db` and 
 
 ```
 ChainVault/
-├── core/                # Shared logic for the TUI and the legacy CLI
+├── core/                # Shared logic for the GUI, TUI, and legacy CLI
 │   ├── crypto.py        # AES-GCM, PBKDF2, hashing, signing
+│   ├── generator.py     # Secure password generation (secrets-based)
 │   └── store.py         # Block/Blockchain, database, health checks, CRUD
+├── gui/                 # PySide6 desktop GUI
+│   ├── app.py           # QApplication bootstrap, auth flow
+│   ├── login_dialog.py  # Setup / unlock (3 attempts)
+│   ├── main_window.py   # Sidebar nav, stacked views, auto-lock
+│   ├── vault_view.py    # Searchable table + CRUD toolbar
+│   ├── entry_dialog.py  # Add/edit + generator + strength meter
+│   ├── detail_dialog.py # Reveal/copy with timers
+│   ├── chain_view.py    # Ledger table + Verify
+│   ├── health_view.py   # Summary counts + weakest-first table
+│   ├── clipboard.py     # Copy + timed auto-clear
+│   └── style.qss        # Dark theme matching the TUI palette
 ├── tui/                 # Textual user interface
 │   ├── app.py           # ChainVaultApp (auth → MainScreen)
 │   ├── screens.py       # Login, Main (tabs), Detail, Add/Edit
 │   ├── widgets.py       # Confirm dialog, help overlay
 │   └── theme.tcss       # Dark theme
+├── gui_main.py          # Entry point for the GUI
 ├── main.py              # Entry point for the TUI
 ├── app.py               # Legacy colorama CLI
 ├── requirements.txt
@@ -138,8 +162,10 @@ ChainVault/
 - **Encryption at rest:** Credentials are encrypted with AES-256-GCM using a key derived from your master password via PBKDF2-HMAC-SHA256.
 - **Tamper evidence, not tamper-proofing:** The ledger lets you *detect* unauthorized changes to your history. It is not a substitute for protecting the machine and the files themselves.
 - **Local only:** ChainVault makes no network connections for storing or syncing your data.
-- **Clipboard hygiene:** Passwords copied to the clipboard remain there until you overwrite them, so clear it when you are done.
+- **Clipboard hygiene (GUI):** Copied passwords automatically clear from the clipboard after 30 seconds (and immediately on lock/quit), as long as nothing else has been copied in the meantime. In the TUI, copied passwords remain until you overwrite them, so clear it when you are done.
 - **Reveal timeout:** Revealed passwords hide again automatically after 10 seconds.
+- **Auto-lock (GUI):** The desktop app locks after 5 minutes of inactivity and clears the clipboard; unlock again with your master password.
+- **Append-only ledger:** Edits and deletions append new operation blocks (`update`/`delete`) instead of rewriting history, so the full change history stays verifiable. Vaults created before this change (blocks without an operation field) still open normally.
 
 ### Recommendations
 

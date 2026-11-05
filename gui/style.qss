@@ -1,0 +1,201 @@
+/* ChainVault GUI — dark theme matching tui/theme.tcss palette */
+
+QWidget {
+    background-color: #101418;
+    color: #d7dde6;
+    font-size: 10pt;
+}
+
+QMainWindow {
+    background-color: #101418;
+}
+
+QDialog {
+    background-color: #141a21;
+}
+
+QLabel {
+    color: #d7dde6;
+    background: transparent;
+}
+
+QLabel#TitleLabel {
+    color: #ffffff;
+    font-size: 16pt;
+    font-weight: bold;
+}
+
+QLabel#SubtitleLabel {
+    color: #2dd4bf;
+    font-weight: bold;
+}
+
+QLabel#MutedLabel {
+    color: #7e8a99;
+}
+
+QLabel#SuccessLabel {
+    color: #34d399;
+}
+
+QLabel#ErrorLabel {
+    color: #f87171;
+}
+
+QLineEdit {
+    background-color: #161c22;
+    border: 1px solid #2b3a4a;
+    border-radius: 4px;
+    color: #ffffff;
+    padding: 6px 8px;
+    selection-background-color: #0d9488;
+}
+
+QLineEdit:focus {
+    border: 1px solid #2dd4bf;
+}
+
+QSpinBox {
+    background-color: #161c22;
+    border: 1px solid #2b3a4a;
+    border-radius: 4px;
+    color: #ffffff;
+    padding: 4px 6px;
+}
+
+QPushButton {
+    background-color: #1c252f;
+    color: #ffffff;
+    border: 1px solid #2b3a4a;
+    border-radius: 4px;
+    padding: 6px 14px;
+    min-height: 20px;
+}
+
+QPushButton:hover {
+    background-color: #243140;
+}
+
+QPushButton:disabled {
+    color: #5b6b7d;
+    background-color: #141a21;
+}
+
+QPushButton#PrimaryButton {
+    background-color: #0d9488;
+    border: 1px solid #0d9488;
+    font-weight: bold;
+}
+
+QPushButton#PrimaryButton:hover {
+    background-color: #0f766e;
+}
+
+QPushButton#DangerButton {
+    background-color: #7f1d1d;
+    color: #fecaca;
+    border: 1px solid #991b1b;
+}
+
+QPushButton#DangerButton:hover {
+    background-color: #991b1b;
+}
+
+QPushButton#BrandButton {
+    background-color: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 13pt;
+    font-weight: bold;
+    text-align: left;
+    padding-left: 2px;
+}
+
+QPushButton:checked {
+    background-color: #1c252f;
+    border-left: 3px solid #2dd4bf;
+    color: #ffffff;
+    font-weight: bold;
+}
+
+QWidget#Sidebar {
+    background-color: #141a21;
+    border-right: 1px solid #2b3a4a;
+}
+
+QWidget#Sidebar QPushButton {
+    text-align: left;
+}
+
+QGroupBox {
+    border: 1px solid #2b3a4a;
+    border-radius: 4px;
+    background-color: #141a21;
+    margin-top: 10px;
+    padding-top: 10px;
+    color: #d7dde6;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 4px;
+    color: #2dd4bf;
+    font-weight: bold;
+}
+
+QCheckBox {
+    color: #d7dde6;
+    background: transparent;
+}
+
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #2b3a4a;
+    background-color: #161c22;
+    border-radius: 3px;
+}
+
+QCheckBox::indicator:checked {
+    background-color: #0d9488;
+    border: 1px solid #2dd4bf;
+}
+
+QTableWidget {
+    background-color: #141a21;
+    alternate-background-color: #161c22;
+    color: #d7dde6;
+    border: 1px solid #2b3a4a;
+    gridline-color: #2b3a4a;
+    selection-background-color: #1c252f;
+    selection-color: #ffffff;
+}
+
+QHeaderView::section {
+    background-color: #161c22;
+    color: #9aa7b8;
+    border: none;
+    border-bottom: 1px solid #2b3a4a;
+    padding: 6px;
+    font-weight: bold;
+}
+
+QTableWidget::item:selected {
+    background-color: #1c252f;
+    color: #ffffff;
+}
+
+QStatusBar {
+    background-color: #161c22;
+    color: #7e8a99;
+    border-top: 1px solid #2b3a4a;
+}
+
+QStatusBar::item {
+    border: none;
+}
+
+QMessageBox {
+    background-color: #141a21;
+}
