@@ -1,92 +1,179 @@
-# ChainVault
-🔑 A secure, local password manager that uses a blockchain-inspired ledger for tamper-evident credential storage — with a modern Textual TUI.
+<div align="center">
 
-## ✨ About The Project
+# 🔑 ChainVault
 
-**ChainVault** is a terminal password manager for developers and power users. Passwords are stored locally in an encrypted SQLite database (`secure_passwords.db`).
+**A local-first terminal password manager with a blockchain-inspired, tamper-evident ledger.**
 
-What makes it unique is its **blockchain-inspired architecture**. Every addition, edit, or deletion is logged as a "block" in a cryptographic chain, creating a verifiable history that makes tampering easy to detect.
+[![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey)](#requirements)
+[![UI](https://img.shields.io/badge/TUI-Textual-8A2BE2)](https://textual.textualize.io/)
 
-### Key Features
+[Features](#features) · [Quick Start](#quick-start) · [Keyboard Shortcuts](#keyboard-shortcuts) · [Architecture](#architecture) · [Security](#security-model) · [Contributing](#contributing)
 
-* 🔐 **Strong Encryption:** **AES-256-GCM** for data, key derived from your master password with **PBKDF2-HMAC-SHA256**.
-* ⛓️ **Blockchain Ledger:** Every change becomes a block. Verify chain integrity anytime from the Chain tab.
-* 🖥️ **Modern TUI:** Full-screen [Textual](https://textual.textualize.io/) interface — clean minimal dark theme, mouse + keyboard.
-* ❤️ **Password Health:** Strong / Fair / Weak assessed from complexity + age, with reasons ("short", "old 200d"…).
-* 📦 **Local First:** All data local. No cloud, no servers.
-* 🔁 **Legacy CLI:** Original colorama CLI preserved in `app.py` (import/export, Wi-Fi collector).
-* 🌐 **Cross-Platform:** Windows and Linux.
+</div>
 
 ---
 
-## 🚀 Getting Started
+## Overview
 
-### Prerequisites
+**ChainVault** is a password manager for developers and power users who want full control over their credentials. Everything lives on your machine in an encrypted SQLite database: no cloud, no servers, no accounts.
 
-* Python 3.9+
-* `pip`
+What sets it apart is its **blockchain-inspired ledger**. Every addition, edit, or deletion is recorded as a block in a cryptographically linked chain. This creates a verifiable history of your vault, so any unauthorized modification can be detected with a single integrity check.
 
-### Installation
+<!-- Add a screenshot or GIF of the TUI here:
+![ChainVault TUI](docs/screenshot.png)
+-->
 
-```sh
+## Features
+
+| | Feature | Description |
+|---|---|---|
+| 🔐 | **Strong encryption** | Credentials are encrypted with **AES-256-GCM**. The key is derived from your master password using **PBKDF2-HMAC-SHA256**. |
+| ⛓️ | **Tamper-evident ledger** | Each change is stored as a block in a hash-linked chain. Verify integrity at any time from the Chain tab. |
+| 🖥️ | **Modern TUI** | A full-screen [Textual](https://textual.textualize.io/) interface with a clean dark theme and both mouse and keyboard support. |
+| ❤️ | **Password health** | Entries are rated Strong, Fair, or Weak based on complexity and age, with clear reasons (for example "short" or "old 200d"). |
+| 🔎 | **Live search** | Filter instantly by service, username, or URL. |
+| 📦 | **Local first** | All data stays on your device. |
+| 🔁 | **Legacy CLI** | The original `colorama` CLI is preserved, including import/export and a Wi-Fi collector. |
+| 🌐 | **Cross-platform** | Runs on Windows and Linux. |
+
+## Requirements
+
+- Python **3.9** or newer
+- `pip`
+
+Python dependencies are listed in [`requirements.txt`](requirements.txt): `cryptography`, `textual`, and `pyperclip`. The legacy CLI (`app.py`) additionally uses `colorama`.
+
+## Quick Start
+
+### 1. Install
+
+```bash
 git clone https://github.com/faridhafizh/ChainVault.git
 cd ChainVault
 pip install -r requirements.txt
 ```
 
-`requirements.txt`: `cryptography`, `textual`, `pyperclip` (legacy `app.py` also uses `colorama`).
+> 💡 Using a virtual environment is recommended:
+> ```bash
+> python -m venv .venv
+> source .venv/bin/activate    # Windows: .venv\Scripts\activate
+> ```
 
-### Usage (TUI)
+### 2. Launch the TUI
 
-```sh
+```bash
 python main.py
 ```
 
-First run: create a master password (min 8 chars, then confirm). **Do not forget it** — it's the only way to decrypt your vault.
+On first launch you will be asked to create a **master password** (minimum 8 characters, entered twice to confirm).
 
-### Legacy CLI
+> ⚠️ **Do not forget your master password.** It is the only way to decrypt your vault, and there is no recovery mechanism.
 
-```sh
+### 3. Legacy CLI (optional)
+
+```bash
 python app.py
 ```
 
-> Your database (`secure_passwords.db` + `.master_hash.json`) is shared — no migration needed. TUI and legacy use the same files.
+The TUI and the legacy CLI share the same data files (`secure_passwords.db` and `.master_hash.json`), so no migration is needed when switching between them.
+
+## Keyboard Shortcuts
+
+| Key | Action |
+|---|---|
+| `↑` / `↓`, `Enter` | Navigate / open entry |
+| `/` | Search (live filter by service, username, or URL) |
+| `1` / `2` / `3` | Switch to **Vault** / **Chain** / **Health** tab |
+| `N` | New entry |
+| `E` | Edit selected entry |
+| `D` | Delete entry (asks for confirmation) |
+| `R` | Reveal password (auto-hides after 10 seconds) |
+| `C` | Copy password to clipboard |
+| `V` | Verify chain integrity |
+| `?` | Show help overlay |
+| `Q` / `Esc` | Quit / go back |
+
+### Tabs
+
+- **Vault**: browse, search, and manage your credentials.
+- **Chain**: view the ledger of blocks (timestamp, service, short hash) and run integrity verification with the **Verify** button.
+- **Health**: entries ranked from weakest to strongest, with age and the reason for each rating.
+
+## How It Works
+
+```
+ ┌──────────┐     ┌──────────┐     ┌──────────┐
+ │ Block #0 │────▶│ Block #1 │────▶│ Block #2 │────▶ ...
+ │  hash    │     │ prev hash│     │ prev hash│
+ └──────────┘     │  hash    │     │  hash    │
+                  └──────────┘     └──────────┘
+```
+
+1. Every vault operation (add, edit, delete) creates a new block.
+2. Each block references the hash of the block before it.
+3. Changing any historical block breaks every hash that follows, which makes tampering visible when you run **Verify**.
+
+## Architecture
+
+```
+ChainVault/
+├── core/                # Shared logic for the TUI and the legacy CLI
+│   ├── crypto.py        # AES-GCM, PBKDF2, hashing, signing
+│   └── store.py         # Block/Blockchain, database, health checks, CRUD
+├── tui/                 # Textual user interface
+│   ├── app.py           # ChainVaultApp (auth → MainScreen)
+│   ├── screens.py       # Login, Main (tabs), Detail, Add/Edit
+│   ├── widgets.py       # Confirm dialog, help overlay
+│   └── theme.tcss       # Dark theme
+├── main.py              # Entry point for the TUI
+├── app.py               # Legacy colorama CLI
+├── requirements.txt
+└── LICENSE
+```
+
+## Security Model
+
+- **Encryption at rest:** Credentials are encrypted with AES-256-GCM using a key derived from your master password via PBKDF2-HMAC-SHA256.
+- **Tamper evidence, not tamper-proofing:** The ledger lets you *detect* unauthorized changes to your history. It is not a substitute for protecting the machine and the files themselves.
+- **Local only:** ChainVault makes no network connections for storing or syncing your data.
+- **Clipboard hygiene:** Passwords copied to the clipboard remain there until you overwrite them, so clear it when you are done.
+- **Reveal timeout:** Revealed passwords hide again automatically after 10 seconds.
+
+### Recommendations
+
+- Choose a long, unique master password.
+- Keep regular backups of `secure_passwords.db` and `.master_hash.json` in a safe location.
+- Do not commit vault files to version control. They are excluded by `.gitignore` by default; confirm this before pushing.
+
+To report a security issue, please open a private security advisory on GitHub rather than a public issue.
+
+## Contributing
+
+Contributions are welcome.
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/your-feature`
+3. Commit your changes: `git commit -m "Add your feature"`
+4. Push the branch: `git push origin feature/your-feature`
+5. Open a Pull Request
+
+For larger changes, please open an issue first to discuss what you would like to change.
+
+## License
+
+Distributed under the MIT License. See [`LICENSE`](LICENSE) for details.
+
+## Acknowledgements
+
+- [Textual](https://textual.textualize.io/) for the terminal UI framework
+- [cryptography](https://cryptography.io/) for the cryptographic primitives
 
 ---
 
-## ⌨️ TUI Keys
+<div align="center">
 
-| Key | Action |
-|-----|--------|
-| `↑ / ↓`, `Enter` | Navigate / open entry |
-| `/` | Search (live filter: service, username, URL) |
-| `1 / 2 / 3` | Vault / Chain / Health tabs |
-| `N` | New entry |
-| `E` | Edit selected entry |
-| `D` | Delete (with confirm) |
-| `R` | Reveal password (detail, auto-hides after 10s) |
-| `C` | Copy password to clipboard |
-| `V` | Verify chain integrity |
-| `?` | Help overlay |
-| `Q` / `Esc` | Quit / back |
+Made by [faridhafizh](https://github.com/faridhafizh)
 
-Health tab ranks weakest first with age + reason. Chain tab lists blocks (time, service, short hash) and a **Verify** button.
-
-## 📁 Layout
-
-```
-core/          # crypto + store, shared by TUI and legacy CLI
-  crypto.py    # AES-GCM, PBKDF2, hashing, signing
-  store.py     # Block/Blockchain, DB, health, add/update/delete
-tui/
-  app.py       # ChainVaultApp (auth → MainScreen)
-  screens.py   # Login, Main (tabs), Detail, Add/Edit
-  widgets.py   # Confirm dialog, help overlay
-  theme.tcss   # clean minimal dark theme
-main.py        # python main.py → TUI
-app.py         # legacy colorama CLI (unchanged)
-```
-
-### License
-
-MIT — see `LICENSE`.
+</div>
